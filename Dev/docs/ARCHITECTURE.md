@@ -148,7 +148,7 @@ flowchart TD
 ```
 
 ### Component Inventory & Dependency Rules
-- **`v0.3.0` Foundation SDK v0.5.2, Domain Modularity & DualSetup8:** `greenroom/core/domain_gates.py` + `profiles_config.py` + `settings_store.py` (`data/config/settings.json` `schemaVersion: 2`, `v1 -> v2` migration, atomic `.tmp -> .bak` recovery, corrupt quarantine, retirement of legacy 3-file settings mirror), `Dev/requirements.txt` aligned 1:1 with `Dev/pyproject.toml` (8 core runtime packages + `setuptools`, optional `[media]`/`[google-workspace]` extras, `requirements-dev.txt`), and `Greenroom.Installer` (`Foundation.Installer` v0.5.2) shipping both compact **`Online Setup`** (no embedded `payload.zip`, Standard 41 HTTPS streaming + `--offline-bundle` + fail-closed 3-part errors) and **`Offline Setup`** (strict `--no-index` local wheelhouse).
+- **`v0.3.0` Foundation SDK v0.5.2, Domain Modularity & DualSetup8:** `greenroom/core/domain_gates.py` + `profiles_config.py` + `settings_store.py` (`data/config/settings.json` `schemaVersion: 2`, `v1 -> v2` migration, atomic `.tmp -> .bak` recovery, corrupt quarantine, retirement of legacy 3-file settings mirror), `Dev/requirements.txt` aligned 1:1 with `Dev/pyproject.toml` (8 core runtime packages + `setuptools`, optional `[media]`/`[google-workspace]` extras, `requirements-dev.txt`), and `Greenroom.Installer` (`Foundation.Installer` v0.5.2) shipping both compact **`Online Setup`** (no embedded `payload.zip`, hardened HTTPS streaming + `--offline-bundle` + fail-closed 3-part errors) and **`Offline Setup`** (strict `--no-index` local wheelhouse).
 - **`greenroom/core/`** is the bottom layer and never imports from `companion/`, `mcp/`, or `processors/` (except lazy notification dispatch).
 - **`greenroom/collectors/`** and **`greenroom/processors/`** depend on `core/` (and `drops.py` reuses validated upsert helpers from `companion/queries.py`).
 - **`greenroom/companion/`** and **`greenroom/mcp/`** sit at the top presentation/transport tier, orchestrating `core/`, `collectors/`, and `processors/`.
@@ -250,7 +250,7 @@ Automated suites span **`104` Python `pytest` tests** across `Dev/tests/` (inclu
 - **ADR-001 (Local SQLite WAL + Dual MCP):** Single local WAL DB with full stdio MCP + read-only/drop-staging HTTP/SSE MCP.
 - **ADR-002 (Diff-Guarded Upserts + `v2` Settings Store):** `WHERE ... IS NOT excluded...` SQL guards paired with single-file `data/config/settings.json` (`schemaVersion: 2`), retiring the legacy 3-file JSON mirror (`ThreeFileSettingsStore`).
 - **ADR-003 (Modular Domain Profiles & Zero Personal Defaults):** Fresh installs start clean (`Catalog` only) and onboard explicitly; optional `Kitchen` and `Studio` modules toggle without destroying SQLite rows; presets and aliases stay configurable and neutral.
-- **ADR-004 (DualSetup8 + Online Streaming + Strict Offline `--no-index`):** Compact `Online Setup` (Standard 41 HTTPS `.part` streaming + `--offline-bundle` + fail-closed SHA-256 verification) alongside full `Offline Setup` (strict `--no-index` wheelhouse + async piped venv bootstrap) and `Portable.zip`.
+- **ADR-004 (DualSetup8 + Online Streaming + Strict Offline `--no-index`):** Compact `Online Setup` (hardened HTTPS `.part` streaming + `--offline-bundle` + fail-closed SHA-256 verification) alongside full `Offline Setup` (strict `--no-index` wheelhouse + async piped venv bootstrap) and `Portable.zip`.
 
 ---
 

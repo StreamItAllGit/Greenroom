@@ -33,8 +33,15 @@ jobs:
         with:
           dotnet-version: 8.0.x
 
-      - name: Install Python dependencies
-        run: python -m pip install --upgrade pip && pip install -r Dev/requirements-dev.txt
+      - name: Create Dev/.venv and install Python dependencies
+        shell: pwsh
+        run: |
+          python -m venv Dev/.venv
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Dev/.venv/Scripts/python.exe -m pip install --upgrade pip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Dev/.venv/Scripts/pip.exe install -r Dev/requirements-dev.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Resolve version & acquire pinned Foundation SDK
         id: meta
@@ -72,13 +79,16 @@ jobs:
         shell: pwsh
         run: |
           $env:PYTHONPATH = "$PWD\Dev;$PWD\Dev\lib"
-          pytest Dev/tests -q
+          Dev/.venv/Scripts/pytest.exe Dev/tests -q
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dotnet test Dev/tests/Greenroom.Installer.Tests/Greenroom.Installer.Tests.csproj -c Release -p:TreatWarningsAsErrors=true --logger "console;verbosity=minimal"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Build unsigned DualSetup8 release bundle
         shell: pwsh
         run: |
-          python Dev/scripts/build_installer.py --version "${{ steps.meta.outputs.version }}" --skip-signing --skip-audit --no-pause
+          Dev/.venv/Scripts/python.exe Dev/scripts/build_installer.py --version "${{ steps.meta.outputs.version }}" --skip-signing --skip-audit --no-pause
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           New-Item -ItemType Directory -Path "ci-bundle" -Force | Out-Null
           Get-ChildItem "Releases/Latest" -File | Where-Object { $_.Name -notlike "*-Setup-*.exe" -and $_.Name -ne "SHA256SUMS.txt" } | ForEach-Object {
             Copy-Item $_.FullName "ci-bundle/" -Force

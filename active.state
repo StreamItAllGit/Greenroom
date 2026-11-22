@@ -27,7 +27,7 @@
     "isInspecterVerified": true,
     "isTessaSynced": true
   },
-  "notes": "Greenroom v0.3.0 Public Beta published with modular domain gates (Catalog/Kitchen/Studio), neutral presets, Foundation v0.5.2, DualSetup8 Online+Offline+Portable installers, full Stage 2 4-drive verification, and human-approved GitHub Public + Pages + Discord /post launch.",
+  "notes": "Greenroom v0.3.0 Public Beta published and verified with modular domain gates (Catalog/Kitchen/Studio), neutral presets, Foundation v0.5.2, DualSetup8 Online+Offline+Portable installers, full Stage 2 4-drive verification, and green CI/Pages/Discord readiness.",
   "discordPost": {
     "isEnabled": true,
     "serverName": null,
@@ -38,5 +38,5 @@
     "secretEnvKey": "DISCORD_WEBHOOK_FOUNDATION",
     "autoPostOnRelease": true
   },
-  "updatedAtUtc": "2026-11-20T18:38:00.000Z"
+  "updatedAtUtc": "2026-11-22T10:09:00.000Z"
 }

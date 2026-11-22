@@ -28,8 +28,15 @@ jobs:
         with:
           dotnet-version: 8.0.x
 
-      - name: Install Python test dependencies
-        run: python -m pip install --upgrade pip && pip install -r Dev/requirements-dev.txt
+      - name: Create Dev/.venv and install Python test dependencies
+        shell: pwsh
+        run: |
+          python -m venv Dev/.venv
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Dev/.venv/Scripts/python.exe -m pip install --upgrade pip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Dev/.venv/Scripts/pip.exe install -r Dev/requirements-dev.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Acquire pinned Foundation SDK
         shell: pwsh
@@ -57,7 +64,8 @@ jobs:
         shell: pwsh
         run: |
           $env:PYTHONPATH = "$PWD\Dev;$PWD\Dev\lib"
-          pytest Dev/tests -q
+          Dev/.venv/Scripts/pytest.exe Dev/tests -q
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Run .NET 8 installer tests (zero warnings)
         run: dotnet test Dev/tests/Greenroom.Installer.Tests/Greenroom.Installer.Tests.csproj -c Release -p:TreatWarningsAsErrors=true --logger "console;verbosity=minimal"
