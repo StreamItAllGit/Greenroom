@@ -21,7 +21,7 @@ Provide a fast, zero-cloud-dependency personal operations warehouse, desktop/mob
 
 ---
 
-## 2. Shipped Milestone (`v0.3.0` — Public Beta: Modular Domains, UI Modernization, `Foundation v0.5.2` & `DualSetup8`)
+## 2. Active In-Dev Milestone: Shipped (`v0.3.0` — Public Beta: Modular Domains, UI Modernization, `Foundation v0.5.2` & `DualSetup8`)
 
 - **Completed Deliverables (`v0.3.0`):**
   - [x] **`GEN-01` — Modular Domain Profiles (`Catalog`, `Kitchen`, `Studio`):** Added [`domain_gates.py`](Dev/greenroom/core/domain_gates.py) and `data/config/settings.json` (`schemaVersion: 2`) to independently enable or disable **Catalog** (default ON on fresh installs), **Kitchen & Macro Planner**, and **Creator Studio & Agent Drops** across Companion navigation, REST routes (`{"status": "domain_disabled"}`), scheduler ticks, and stdio/Web MCP tools while preserving all SQLite rows. Existing populated databases auto-migrate with all three modules enabled.
