@@ -16,8 +16,9 @@
   "supersededBy": null,
   "tasklistDetailLevel": 3,
   "openTaskCount": 0,
-  "completedTaskCount": 11,
-  "openReportCount": 0,
+  "completedTaskCount": 21,
+  "projectLead": "Stream",
+  "openReportCount": 3,
   "isPublicRepo": true,
   "requireHumanReviewBeforePush": true,
   "gates": {
@@ -38,5 +39,5 @@
     "secretEnvKey": "DISCORD_WEBHOOK_FOUNDATION",
     "autoPostOnRelease": true
   },
-  "updatedAtUtc": "2026-11-22T10:09:00.000Z"
+  "updatedAtUtc": "2026-11-28T20:21:00.000Z"
 }
