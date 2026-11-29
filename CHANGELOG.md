@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
-- **Workspace Hygiene (`/clean` -- 2026-11-20):** Purged 3.64 MB of disposable caches.
+- **Workspace Hygiene (2026-11-20):** Purged 3.64 MB of disposable caches.
 
 ### Fixed
 - **CI Workflow Virtual Environment (`.github/workflows/ci.yml`, `release.yml`):** Provision `Dev/.venv` before running isolated `pytest` suites so Windows batch-launcher tests pass on `windows-latest` runners, and enforce fail-fast exit-code checks across Python and `.NET 8` test steps.
