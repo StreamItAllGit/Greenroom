@@ -128,7 +128,7 @@ dotnet test Dev\tests\Greenroom.Installer.Tests\Greenroom.Installer.Tests.csproj
 
 ## Code Signing Policy
 
-Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+Release builds are currently signed locally, not by a public certificate authority, so Windows SmartScreen may show an "unknown publisher" prompt. Verify downloads against the `SHA256SUMS.txt` published with each release. Trusted organization code signing will be added once the publishing studio is formally established.
 
 - **Authors:** Repository contributors and [StreamDoesDev](https://github.com/StreamDoesDev) ([`@StreamItAllGit`](https://github.com/StreamItAllGit))
 - **Reviewers:** Repository maintainers ([`@StreamItAllGit`](https://github.com/StreamItAllGit))
