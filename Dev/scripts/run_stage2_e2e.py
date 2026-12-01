@@ -12,8 +12,8 @@ from pathlib import Path
 
 DEV_ROOT = Path(__file__).resolve().parent.parent
 REPO_ROOT = DEV_ROOT.parent
-FOUNDATION_TOOLS = Path(r"D:\Projects\SharedLibs\Foundation\v0.5.2\tools")
-EXEBOX_STREAM_PS1 = Path.home() / ".gemini/config/skills/exebox-stream/scripts/start_exebox_vlc_stream.ps1"
+FOUNDATION_TOOLS = Path(r"D:\Projects\_SharedLibs\Foundation\v0.5.2\tools")
+EXEBOX_STREAM_PS1 = Path.home() / ".gemini/config/skills/e2e-qa/viewer/scripts/start_exebox_vlc_stream.ps1"
 if str(FOUNDATION_TOOLS) not in sys.path and FOUNDATION_TOOLS.is_dir():
     sys.path.insert(0, str(FOUNDATION_TOOLS))
 import run_sandbox_e2e, sandbox_ctl  # noqa: E402

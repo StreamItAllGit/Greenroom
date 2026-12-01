@@ -19,7 +19,7 @@
 > [!NOTE]
 > **Beta Status (Pre-1.0):** Greenroom `v0.3.0` is a Pre-1.0 public beta release. Core game and media cataloging is active out of the box while optional modules, presets, and installation flows continue hardening toward `v1.0.0 GA`.
 
-**Progress toward `v1.0.0 GA`:** `[█████████░░░░░░░░░░░] 45%` — Core SQLite WAL engine, cross-service deduplication, 6-stage database healer, modular domain gates, neutral configuration presets, Deep Slate Dark UI, and dual Online/Offline Windows installers shipped; collector offline resilience, studio/kitchen refinements, and production soak testing remain on the [Roadmap](ROADMAP.md).
+**Progress toward `v1.0.0 GA`:** `[█████████░░░░░░░░░░░] 45%` — Core SQLite WAL engine, cross-service deduplication, 6-stage database healer, modular domain gates, neutral configuration presets, Deep Slate Dark UI, and dual Online/Offline Windows installers shipped; collector offline resilience, studio/kitchen refinements, and production soak testing remain on the [Roadmap](Dev/docs/ROADMAP.md).
 
 ---
 
@@ -117,11 +117,11 @@ dotnet test Dev\tests\Greenroom.Installer.Tests\Greenroom.Installer.Tests.csproj
 ## Documentation
 
 - **Project Overview & Docs Site:** [https://streamitallgit.github.io/Greenroom/](https://streamitallgit.github.io/Greenroom/)
-- **Feature Inventory:** [FEATURES.md](FEATURES.md)
-- **Strategic Roadmap:** [ROADMAP.md](ROADMAP.md)
+- **Feature Inventory:** [FEATURES.md](Dev/docs/FEATURES.md)
+- **Strategic Roadmap:** [ROADMAP.md](Dev/docs/ROADMAP.md)
 - **Changelog:** [CHANGELOG.md](CHANGELOG.md)
-- **Security Policy:** [SECURITY.md](SECURITY.md)
-- **Contributing Guide:** [CONTRIBUTING.md](CONTRIBUTING.md)
+- **Security Policy:** [SECURITY.md](.github/SECURITY.md)
+- **Contributing Guide:** [CONTRIBUTING.md](.github/CONTRIBUTING.md)
 - **Technical Manuals:** [User Guide](Dev/docs/USER_GUIDE.md) · [Architecture Manual](Dev/docs/ARCHITECTURE.md) · [Interfaces & APIs](Dev/docs/INTERFACES.md) · [Operations Runbook](Dev/docs/OPERATIONS.md)
 
 ---

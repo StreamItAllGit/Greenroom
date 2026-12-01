@@ -128,7 +128,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Accounts, API Keys & Library Paths Management UI (`greenroom/companion/routes_accounts.py`, `greenroom/companion/static/js/settings_accounts.js`, `settings.js`, `server.py`):**
   - Added `GET /api/config/accounts`, `PUT /api/config/accounts`, and `POST /api/config/accounts/test` plus the **Accounts, API Keys & Library Paths** card in Settings with masked secret inputs (`"********"`), a **Reveal / Hide Keys** toggle, 1-click connectivity checks (`plex`, `steam`, `retroachievements`, `youtube`, `twitch`, `bluesky`, `hardcover`, `takeout`), and rollback snapshots on save.
 - **Canonical Database Schema Alignment & Migration `013` (`Dev/data/schema.sql`, `Dev/data/migrations/013_standard18_and_ratings_separation.sql`, `greenroom/core/db.py`, `greenroom/companion/static/js/catalog.js`):**
-  - Added and backfilled separated `user_rating REAL`, `critic_rating REAL`, and `audience_rating REAL` columns across `games`, `media`, and `books`, plus canonical metadata/hash columns across `games`, `media`, `books`, `system_runs`, and `dat_entries`, and updated `catalog.js` to display `My ★` vs `Critic / Aud ★`.
+  - Added and backfilled separated `user_rating REAL`, `critic_rating REAL`, and `audience_rating REAL` columns across `games`, `media`, and `books`, plus canonical metadata/hash columns across `games`, `media`, `books`, `system_runs`, and `dat_entries`, and updated `catalog.js` to display `My ` vs `Critic / Aud `.
 
 ### Fixed
 - **Topbar Live Pill Overflow, 5-Column Desktop KPI Grid & Single-Row `system_runs` Deduplication (`greenroom/companion/static/css/components.css`, `shell.css`, `greenroom/companion/tasks_runner.py`):**

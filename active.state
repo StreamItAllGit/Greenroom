@@ -8,7 +8,7 @@
   "ecosystemTier": "Tier2_SisterApp",
   "appArchetype": "SIS",
   "version": "0.3.0",
-  "activeMilestone": "0.3.0",
+  "activeMilestone": "0.3.1",
   "goalMajorVersion": "1.0.0",
   "stateChangedDate": "2026-11-20",
   "lastVersionDate": "2026-11-20",
@@ -16,9 +16,9 @@
   "supersededBy": null,
   "tasklistDetailLevel": 3,
   "openTaskCount": 0,
-  "completedTaskCount": 21,
+  "completedTaskCount": 24,
   "projectLead": "Stream",
-  "openReportCount": 3,
+  "openReportCount": 0,
   "isPublicRepo": true,
   "requireHumanReviewBeforePush": true,
   "gates": {
@@ -39,5 +39,7 @@
     "secretEnvKey": "DISCORD_WEBHOOK_FOUNDATION",
     "autoPostOnRelease": true
   },
-  "updatedAtUtc": "2026-11-28T20:21:00.000Z"
+  "updatedAtUtc": "2026-12-01T05:03:37.000Z",
+  "projectRole": "product",
+  "projectCluster": "Mother Suite"
 }

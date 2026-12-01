@@ -94,3 +94,7 @@ ehthumbs.db
 .DS_Store
 ._*
 Corpus/
+.beta.manifest.local.json
+*.local.json
+*.local.env
+.beta.env
