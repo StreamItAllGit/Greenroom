@@ -5,6 +5,7 @@
 """Tests for Companion Web Agent drops, all 16 read-only Web MCP tools, and static JS/CSS UI contracts."""
 
 import asyncio
+from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
 import sys
@@ -117,11 +118,13 @@ def test_all_16_web_mcp_tools_execute_with_filters(tmp_path: Path):
             VALUES ('yt-123', 'SNES RGB Mod Guide', 'My Life in Gaming', '2026-10-31T01:00:00Z', 'youtube')
             """
         )
+        recent_post_ts = (datetime.now(timezone.utc) - timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
         conn.execute(
             """
             INSERT INTO published_posts (id, platform, post_id, published_at, content, authorship_type, voice_eligible)
-            VALUES ('bsky-1', 'bluesky', 'p1', '2026-10-31T00:00:00Z', 'Chrono Trigger soundtrack still undefeated.', 'human', 1)
-            """
+            VALUES ('bsky-1', 'bluesky', 'p1', ?, 'Chrono Trigger soundtrack still undefeated.', 'human', 1)
+            """,
+            (recent_post_ts,),
         )
 
     web_mcp = create_web_mcp_server(db_getter=lambda: db, config_getter=lambda: cfg)

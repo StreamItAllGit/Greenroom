@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Workspace Hygiene (2026-11-20):** Purged 3.64 MB of disposable caches.
 
 ### Fixed
+- **CI Test Fixture Timestamp (`Dev/tests/test_companion_v040_ui_contracts.py`):** Seed the `published_posts` sample row with a dynamic relative UTC timestamp (`now - 1 day`) so `query_social_and_posts(days=30)` does not expire across calendar rollovers.
 - **CI Workflow Virtual Environment (`.github/workflows/ci.yml`, `release.yml`):** Provision `Dev/.venv` before running isolated `pytest` suites so Windows batch-launcher tests pass on `windows-latest` runners, and enforce fail-fast exit-code checks across Python and `.NET 8` test steps.
 
 ## [0.3.0] - 2026-11-20
