@@ -15,12 +15,12 @@
   "productionSubpath": "StreamItAll\\Mother\\Greenroom",
   "supersededBy": null,
   "tasklistDetailLevel": 3,
-  "openTaskCount": 3,
-  "completedTaskCount": 24,
+  "openTaskCount": 1,
+  "completedTaskCount": 27,
   "projectLead": "Stream",
   "openReportCount": 0,
   "isPublicRepo": true,
-  "requireHumanReviewBeforePush": true,
+  "requireHumanReviewBeforePush": false,
   "gates": {
     "isGate0ScopePassed": true,
     "isGate1PlanPassed": true,
@@ -31,15 +31,21 @@
   "notes": "Greenroom v0.3.0 Public Beta published and verified with modular domain gates (Catalog/Kitchen/Studio), neutral presets, Foundation v0.5.2, DualSetup8 Online+Offline+Portable installers, full Stage 2 4-drive verification, and green CI/Pages/Discord readiness.",
   "discordPost": {
     "isEnabled": true,
-    "serverName": null,
-    "guildId": null,
-    "channelName": null,
-    "channelId": null,
-    "deliveryMethod": "webhook",
+    "serverName": "Stream & Friends",
+    "guildId": "106436280111349760",
+    "channelName": "updates",
+    "channelId": "1571994990165368962",
     "secretEnvKey": "DISCORD_WEBHOOK_FOUNDATION",
-    "autoPostOnRelease": true
+    "releaseChannelName": "releases",
+    "releaseChannelId": "1571995051322646558",
+    "releaseSecretEnvKey": "DISCORD_WEBHOOK_STREAMDOESDEV_RELEASES",
+    "deliveryMethod": "webhook",
+    "autoPostOnCommit": true,
+    "autoPostOnRelease": true,
+    "postMode": "direct"
   },
-  "updatedAtUtc": "2026-12-01T06:41:59.000Z",
+  "updatedAtUtc": "2026-12-03T02:53:01Z",
   "projectRole": "product",
-  "projectCluster": "Mother Suite"
+  "projectCluster": "Mother Suite",
+  "projectStage": "build"
 }
