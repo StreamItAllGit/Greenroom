@@ -1,19 +1,31 @@
 # @module scripts.run_stage2_e2e
 # @purpose Four-drive Sandbox Two-Build Stage 2 E2E orchestrator for Greenroom v0.3.0 (Offline+Online Setup, Companion GUI, Release ExitCode=2).
 # @inputs CLI flags (--sandbox-root, --version, --test-automation-dir, --releases-dir, --artifacts-dir) (@depends-on sandbox_ctl, run_sandbox_e2e, ctypes, http.server)
-# @outputs Stage 2 JSON receipt, validated non-blank PNG screenshots, exebox-stream telemetry, and hostDiffCount=0 verification
+# @outputs Stage 2 JSON receipt, validated non-blank PNG screenshots, SpawnDock (:5299) launch verification, and hostDiffCount=0 verification
 """Four-drive Sandbox Two-Build Stage 2 E2E runner for Greenroom v0.3.0."""
 
 from __future__ import annotations
 
-import argparse, base64, ctypes, hashlib, json, os, re, socket, struct, subprocess, sys, threading, time, urllib.error, urllib.request, uuid, zipfile
+import argparse, hashlib, json, os, re, socket, struct, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request, uuid, zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 DEV_ROOT = Path(__file__).resolve().parent.parent
 REPO_ROOT = DEV_ROOT.parent
-FOUNDATION_TOOLS = Path(r"D:\Projects\_SharedLibs\Foundation\v0.5.2\tools")
-EXEBOX_STREAM_PS1 = Path.home() / ".gemini/config/skills/e2e-qa/viewer/scripts/start_exebox_vlc_stream.ps1"
+FOUNDATION_TOOLS = next(
+    (
+        p
+        for p in (
+            Path(os.environ["FOUNDATION_TOOLS_DIR"]) if os.environ.get("FOUNDATION_TOOLS_DIR") else None,
+            REPO_ROOT.parent / "Foundation" / "Dev" / "tools",
+            Path(r"D:\Projects\Personal\Foundation\Dev\tools"),
+            Path(r"D:\Projects\_SharedLibs\Foundation\Latest\tools"),
+            Path(r"D:\Projects\_SharedLibs\Foundation\v0.5.2\tools"),
+        )
+        if p is not None and (p / "sandbox_ctl.py").is_file() and (p / "run_sandbox_e2e.py").is_file()
+    ),
+    Path(r"D:\Projects\Personal\Foundation\Dev\tools"),
+)
 if str(FOUNDATION_TOOLS) not in sys.path and FOUNDATION_TOOLS.is_dir():
     sys.path.insert(0, str(FOUNDATION_TOOLS))
 import run_sandbox_e2e, sandbox_ctl  # noqa: E402
@@ -26,39 +38,37 @@ def _free_port() -> int:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s: s.bind(("127.0.0.1", 0)); return int(s.getsockname()[1])
 
 
-def get_thread_desktop_name() -> str:
-    """Return active Windows station\\desktop truthfully (e.g. WinSta0\\Default or WinSta0\\exebox-*)."""
-    if os.name != "nt":
-        return "non-windows"
-    u32, k32 = ctypes.windll.user32, ctypes.windll.kernel32
-    def _uoi(handle: int) -> str:
-        buf, needed = ctypes.create_unicode_buffer(256), ctypes.c_uint(0)
-        return buf.value if u32.GetUserObjectInformationW(handle, 2, buf, ctypes.sizeof(buf), ctypes.byref(needed)) and buf.value else ""
-    return f"{_uoi(u32.GetProcessWindowStation()) or 'WinSta0'}\\{_uoi(u32.GetThreadDesktop(k32.GetCurrentThreadId())) or 'Default'}"
+def _is_spawn_alive(handle: dict | None) -> bool:
+    if not handle:
+        return False
+    if handle.get("mode") == "spawndock":
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{handle['port']}/api/logs?id={urllib.parse.quote(handle['spawnId'])}",
+            headers={"Authorization": f"Bearer {handle['token']}"},
+            method="GET",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=3) as resp:
+                return bool(json.loads(resp.read().decode("utf-8")).get("alive"))
+        except Exception:
+            return False
+    proc = handle.get("proc")
+    return proc is not None and proc.poll() is None
 
 
-def preflight_exebox_stream(desktop_name: str, skip_viewer: bool = False) -> dict[str, object]:
-    """Check UDP 5004 / VLC viewer state without ever launching Test Viewer inside exebox-*."""
-    is_exebox = "exebox" in desktop_name.lower()
-    ps_probe = "if (Get-NetUDPEndpoint -LocalPort 5004 -EA SilentlyContinue) { 'UDP5004' } elseif (Get-Process vlc -EA SilentlyContinue) { 'VLC' } else { 'NONE' }"
-    viewer = (subprocess.run(["powershell", "-NoProfile", "-Command", ps_probe], capture_output=True, text=True, check=False, stdin=subprocess.DEVNULL).stdout or "").strip()
-    if viewer == "NONE" and not is_exebox and not skip_viewer:
-        lnk = Path(os.environ.get("APPDATA", "")) / "Microsoft/Windows/Start Menu/Programs/Test Viewer.lnk"
-        if lnk.is_file():
-            subprocess.Popen(["powershell", "-NoProfile", "-Command", f"Start-Process -FilePath '{lnk}'"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            viewer = "LAUNCHED_ON_DEFAULT"
-    return {"desktop": desktop_name, "isExebox": is_exebox, "viewerState": viewer, "streamUrl": "udp://@127.0.0.1:5004"}
-
-
-def start_exebox_streamer(snapshot_dir: Path, *, auto_port: int = 0, token: str = "", pid: int = 0, title: str = "") -> subprocess.Popen[str] | None:
-    if not EXEBOX_STREAM_PS1.is_file() or os.name != "nt":
-        return None
-    snapshot_dir.mkdir(parents=True, exist_ok=True)
-    cmd = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(EXEBOX_STREAM_PS1), "-SnapshotDir", str(snapshot_dir), "-UdpPort", "5004", "-Fps", "20"]
-    for flag, val in (("-AutomationPort", str(auto_port) if auto_port > 0 else ""), ("-AutomationToken", token if auto_port > 0 else ""), ("-TargetPid", str(pid) if pid > 0 else ""), ("-WindowTitle", title)):
-        if val:
-            cmd.extend([flag, val])
-    return subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, text=True)
+def _wait_spawn_exit(handle: dict, timeout_s: float = 30.0) -> int:
+    if handle.get("mode") == "spawndock":
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{handle['port']}/api/wait?id={urllib.parse.quote(handle['spawnId'])}&timeout={max(1.0, timeout_s)}",
+            headers={"Authorization": f"Bearer {handle['token']}"},
+            method="GET",
+        )
+        with urllib.request.urlopen(req, timeout=timeout_s + 5.0) as resp:
+            res = json.loads(resp.read().decode("utf-8"))
+        if not res.get("finished"):
+            raise TimeoutError(f"SpawnDock process {handle['spawnId']} timed out after {timeout_s}s")
+        return int(res.get("exitCode", 0))
+    return int(handle["proc"].wait(timeout=timeout_s))
 
 
 def stop_proc(proc: subprocess.Popen | None) -> None:
@@ -138,10 +148,15 @@ def find_node(node: dict, node_id: str) -> dict | None:
     return node if node.get("id") == node_id else next((hit for ch in (node.get("children") or []) if (hit := find_node(ch, node_id))), None)
 
 
-def _run_wizard_session(exe: Path, extra_args: list[str], env: dict[str, str], stream_tmp: Path, skip_stream: bool, expected_badge: str, pre_install_cb=None, done_png: Path | None = None) -> list[str]:
+def _run_wizard_session(exe: Path, extra_args: list[str], env: dict[str, str], stream_tmp: Path, expected_badge: str, pre_install_cb=None, done_png: Path | None = None) -> list[str]:
     port, tok = _free_port(), uuid.uuid4().hex
-    proc = subprocess.Popen([str(exe), "--automation-port", str(port), "--automation-token", tok, "--no-launch", "--no-daemon-restart", *extra_args], env=env, stdin=subprocess.DEVNULL)
-    stream_p = None if skip_stream else start_exebox_streamer(stream_tmp, auto_port=port, token=tok, pid=proc.pid)
+    handle = run_sandbox_e2e.spawn_visible_via_spawndock(
+        exe,
+        ["--automation-port", str(port), "--automation-token", tok, "--no-launch", "--no-daemon-restart", *extra_args],
+        exe.parent,
+        f"Greenroom {expected_badge} Wizard",
+        env,
+    )
     try:
         ac = AutomationClient(port, tok, snap_dir=stream_tmp)
         ac.wait_ready()
@@ -152,7 +167,7 @@ def _run_wizard_session(exe: Path, extra_args: list[str], env: dict[str, str], s
         ac.click("btnPrimary")
         statuses: list[str] = []
         deadline = time.monotonic() + 240.0
-        while proc.poll() is None and time.monotonic() < deadline:
+        while _is_spawn_alive(handle) and time.monotonic() < deadline:
             try:
                 tree = ac.tree()
                 if (st := find_node(tree, "lblStatus")) and st.get("text") and (not statuses or statuses[-1] != st["text"]):
@@ -167,10 +182,11 @@ def _run_wizard_session(exe: Path, extra_args: list[str], env: dict[str, str], s
             except Exception as poll_exc:
                 _ = str(poll_exc)
             time.sleep(0.5)
-        assert proc.wait(timeout=30) == 0, f"Wizard {exe.name} exited {proc.returncode}"
+        rc = _wait_spawn_exit(handle, timeout_s=30.0)
+        assert rc == 0, f"Wizard {exe.name} exited {rc}"
         return statuses
     finally:
-        stop_proc(stream_p); stop_proc(proc)
+        run_sandbox_e2e.kill_spawndock_spawn(handle)
 
 
 class _LocalPayloadHandler(BaseHTTPRequestHandler):
@@ -258,13 +274,16 @@ def _find_browser() -> Path:
     raise FileNotFoundError("Edge or Chrome executable not found.")
 
 
-def _run_offline_and_suite_wizard(exe: Path, cfg: dict, artifacts: Path, stream_tmp: Path, skip_stream: bool) -> Path:
+import base64
+
+
+def _run_offline_and_suite_wizard(exe: Path, cfg: dict, artifacts: Path, stream_tmp: Path) -> Path:
     def _pre(ac: AutomationClient) -> None:
         ac.snapshot(artifacts / "setup_standalone.png")
         ac.click("chkFullSuiteMother"); time.sleep(0.35); ac.snapshot(artifacts / "setup_suite.png")
         ac.click("chkFullSuiteMother"); time.sleep(0.25)
 
-    statuses = _run_wizard_session(exe, [], build_sandbox_env(cfg, offline_no_proxy=True), stream_tmp, skip_stream, "OFFLINE", _pre, artifacts / "setup_offline_complete.png")
+    statuses = _run_wizard_session(exe, [], build_sandbox_env(cfg, offline_no_proxy=True), stream_tmp, "OFFLINE", _pre, artifacts / "setup_offline_complete.png")
     assert len(statuses) >= 2, f"Expected granular progressive status updates, got {statuses}"
     install_dir = Path(cfg["sandboxProfileDir"]) / "AppData/Local/Programs/Greenroom"
     log_file = install_dir / "logs/installer.log"
@@ -273,7 +292,7 @@ def _run_offline_and_suite_wizard(exe: Path, cfg: dict, artifacts: Path, stream_
     return install_dir
 
 
-def _run_online_setup_checks(exe: Path, portable_zip: Path, cfg: dict, artifacts: Path, stream_tmp: Path, skip_stream: bool) -> None:
+def _run_online_setup_checks(exe: Path, portable_zip: Path, cfg: dict, artifacts: Path, stream_tmp: Path) -> None:
     p_bytes = portable_zip.read_bytes()
     p_sha = hashlib.sha256(p_bytes).hexdigest()
     srv = ThreadingHTTPServer(("127.0.0.1", 0), _LocalPayloadHandler)
@@ -283,7 +302,7 @@ def _run_online_setup_checks(exe: Path, portable_zip: Path, cfg: dict, artifacts
         base_url = f"http://127.0.0.1:{srv.server_address[1]}"
         d_root = Path(f"{cfg['drives']['SANDBOX_D_DRIVE']}\\") if cfg["drives"].get("SANDBOX_D_DRIVE") else cfg["dBackingDir"]
         env = build_sandbox_env(cfg, extra={"GREENROOM_ALLOW_LOOPBACK_HTTP": "1"})
-        _run_wizard_session(exe, ["--suite-dir", str(d_root / "Programs/StreamItAll/Mother"), "--payload-url", f"{base_url}/{portable_zip.name}", "--payload-sha256", p_sha], env, stream_tmp, skip_stream, "ONLINE", lambda ac: ac.snapshot(artifacts / "setup_online.png"))
+        _run_wizard_session(exe, ["--suite-dir", str(d_root / "Programs/StreamItAll/Mother"), "--payload-url", f"{base_url}/{portable_zip.name}", "--payload-sha256", p_sha], env, stream_tmp, "ONLINE", lambda ac: ac.snapshot(artifacts / "setup_online.png"))
         bundle_dir, staged_bundle = d_root / "Programs/Greenroom_Bundle", d_root / portable_zip.name
         staged_bundle.write_bytes(portable_zip.read_bytes())
         r_b = subprocess.run([str(exe), "--offline-bundle", str(staged_bundle), "--install-dir", str(bundle_dir), "--silent", "--no-daemon-restart"], env=env, capture_output=True, text=True, check=False, stdin=subprocess.DEVNULL)
@@ -297,17 +316,23 @@ def _run_online_setup_checks(exe: Path, portable_zip: Path, cfg: dict, artifacts
         srv.shutdown()
 
 
-def _run_companion_live_workflow(install_dir: Path, cfg: dict, artifacts: Path, stream_tmp: Path, skip_stream: bool) -> None:
+def _run_companion_live_workflow(install_dir: Path, cfg: dict, artifacts: Path) -> None:
     py_exe = install_dir / "app/.venv/Scripts/python.exe"
     comp_port, auto_port, cdp_port = _free_port(), _free_port(), _free_port()
     env = build_sandbox_env(cfg, extra={"GREENROOM_TEST_AUTOMATION": "1", "PYTHONPATH": str(install_dir / "app")})
     base_cmd = [str(py_exe), "-m", "greenroom.cli", "serve", "--data-dir", str(install_dir / "data"), "--log-dir", str(install_dir / "logs"), "--host", "127.0.0.1", "--no-tray"]
     srv_p = subprocess.Popen([*base_cmd, "--port", str(comp_port), "--automation-port", str(auto_port), "--automation-token", uuid.uuid4().hex], cwd=str(install_dir), env=env, stdin=subprocess.DEVNULL)
-    edge_p, stream_p = None, None
+    edge_handle = None
     try:
         _wait_http_ok(f"http://127.0.0.1:{comp_port}/api/v1/health")
-        edge_p = subprocess.Popen([str(_find_browser()), f"--app=http://127.0.0.1:{comp_port}", f"--user-data-dir={cfg['sandboxRoot'] / 'browser_profile'}", "--new-window", "--window-size=1280,840", f"--remote-debugging-port={cdp_port}"], stdin=subprocess.DEVNULL)
-        stream_p = None if skip_stream else start_exebox_streamer(stream_tmp, title="Greenroom")
+        browser_exe = _find_browser()
+        edge_handle = run_sandbox_e2e.spawn_visible_via_spawndock(
+            browser_exe,
+            [f"--app=http://127.0.0.1:{comp_port}", f"--user-data-dir={cfg['sandboxRoot'] / 'browser_profile'}", "--new-window", "--window-size=1280,840", f"--remote-debugging-port={cdp_port}"],
+            install_dir,
+            "Greenroom Companion UI",
+            env,
+        )
         cdp = _CdpClient(cdp_port)
         try:
             cdp.call("Page.enable"); time.sleep(1.5); cdp.screenshot(artifacts / "companion_onboarding.png")
@@ -326,7 +351,7 @@ def _run_companion_live_workflow(install_dir: Path, cfg: dict, artifacts: Path, 
         finally:
             cdp.sock.close()
     finally:
-        stop_proc(stream_p); stop_proc(edge_p); stop_proc(srv_p)
+        run_sandbox_e2e.kill_spawndock_spawn(edge_handle); stop_proc(srv_p)
     comp_port2 = _free_port()
     srv2 = subprocess.Popen([*base_cmd, "--port", str(comp_port2)], cwd=str(install_dir), env=env, stdin=subprocess.DEVNULL)
     try:
@@ -375,12 +400,13 @@ def main(argv: list[str] | None = None) -> int:
     rel_dir = Path(args.releases_dir) if args.releases_dir else (REPO_ROOT / "Releases" / f"v{ver}")
     artifacts = Path(args.artifacts_dir) if args.artifacts_dir else (cfg["sandboxRoot"] / "runs" / f"artifacts_v{ver}")
     artifacts.mkdir(parents=True, exist_ok=True)
-    desk = preflight_exebox_stream(get_thread_desktop_name(), skip_viewer=args.no_viewer)
+    snap_tmp = cfg["sandboxRoot"] / "runs" / "greenroom_snaps"
+    snap_tmp.mkdir(parents=True, exist_ok=True)
 
-    install_dir = _run_offline_and_suite_wizard(next(ta_dir.glob("Greenroom-Offline-Setup-v*-win-x64.exe")), cfg, artifacts, cfg["sandboxRoot"] / "stream_tmp", args.skip_stream)
+    install_dir = _run_offline_and_suite_wizard(next(ta_dir.glob("Greenroom-Offline-Setup-v*-win-x64.exe")), cfg, artifacts, snap_tmp)
     ta_portable_zip = next(ta_dir.glob("Greenroom-v*-win-x64-Portable.zip"))
-    _run_online_setup_checks(next(ta_dir.glob("Greenroom-Setup-v*-win-x64.exe")), ta_portable_zip, cfg, artifacts, cfg["sandboxRoot"] / "stream_tmp", args.skip_stream)
-    _run_companion_live_workflow(install_dir, cfg, artifacts, cfg["sandboxRoot"] / "stream_tmp", args.skip_stream)
+    _run_online_setup_checks(next(ta_dir.glob("Greenroom-Setup-v*-win-x64.exe")), ta_portable_zip, cfg, artifacts, snap_tmp)
+    _run_companion_live_workflow(install_dir, cfg, artifacts)
     _verify_release_exit_code_2(rel_dir, next(rel_dir.glob("Greenroom-v*-win-x64-Portable.zip")), install_dir, cfg)
 
     diff = sandbox_ctl.diff_host_snapshots(cfg, name=snap_name)
@@ -388,7 +414,7 @@ def main(argv: list[str] | None = None) -> int:
     host_files = [p for k in ("addedFiles", "removedFiles", "modifiedFiles") for p in diff.get(k, []) if not any(t in p.lower() for t in _ign)]
     host_reg = sum(len(diff.get(k, [])) for k in ("addedRegistryEntries", "removedRegistryEntries", "modifiedRegistryEntries"))
     assert len(host_files) == 0 and host_reg == 0, f"Host mutation leaked outside sandbox: {diff}"
-    receipt = {"version": ver, "desktop": desk, "hostDiffCount": len(host_files) + host_reg, "driveTempSkipped": diff["hostDiffCount"] - (len(host_files) + host_reg), "artifacts": sorted(p.name for p in artifacts.glob("*.png")), "verifiedAtUtc": sandbox_ctl.utc_now_iso()}
+    receipt = {"version": ver, "spawnDockPort": 5299, "hostDiffCount": len(host_files) + host_reg, "driveTempSkipped": diff["hostDiffCount"] - (len(host_files) + host_reg), "artifacts": sorted(p.name for p in artifacts.glob("*.png")), "verifiedAtUtc": sandbox_ctl.utc_now_iso()}
     sandbox_ctl.atomic_write_json(cfg["sandboxRoot"] / "runs" / f"greenroom-v{ver}-stage2-e2e.json", receipt)
     print(json.dumps(receipt, indent=2))
     return 0

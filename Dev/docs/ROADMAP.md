@@ -79,3 +79,10 @@ Provide a fast, zero-cloud-dependency personal operations warehouse, desktop/mob
 - **Automated OCR Receipt Line-Item Parser:** Local vision extraction for raw grocery photo drops in `drops/receipts/` (parked in favor of fast barcode + structured JSON/Markdown drops).
 - **Cloud Multi-Node SQLite Replication:** Parked indefinitely; single-host SQLite WAL + Tailscale Serve HTTPS `:8443` + `.7z` atomic backups cover desktop and mobile workflows with zero sync conflicts.
 - **Live PriceCharting Auto-Polling on Every Catalog Page Load:** Parked to protect external API rate limits; Greenroom uses the cached local price guide by default and reserves live API lookups for explicit Deal Scout queries.
+
+---
+
+## Language & Architecture Alignment Note (2026-12-16)
+
+- **Audit Finding (`Mismatch — #15 Python`):** Core daemon, SQLite store, and Starlette/MCP server (`148 .py`) have zero Python/ML lock-in while sibling `Mother` suites (`Housekeeping`, `ShadowLibrary`) already run on **`#1 C#`**.
+- **Recommendation:** On the next major version (`v1.0.0` / post-launch refactor), migrate the core backend/MCP daemon to **`#1 C# (.NET 10+ NativeAOT)`** sharing `Foundation`, allowing retirement of the duplicate Python `foundation_core` dependency (`Standard 08 §1`).
