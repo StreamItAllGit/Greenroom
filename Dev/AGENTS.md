@@ -1,6 +1,5 @@
 # Project Context: Greenroom
 
-- **Human-Authored Trial (2026-12-19–26):** Finalized code/art/models/public text are Stream-authored; Miles makes concepts/drafts & runs requested automation ([Std 20](file:///D:/Projects/Personal/_DevBible/20_AGENT_GOVERNANCE.md)).
 - **Role:** Local-first Media & Games Catalog, Kitchen Planner, Creator Studio & Dual MCP Companion (`v0.3.0` Beta, `Foundation v0.5.2`, `MPL-2.0`).
 - **Container & Maintainer:** Tier A 4-Folder layout (`Archive/`, `Builds/`, `Dev/`, `Releases/`) · Maintained by `@StreamDoesDev`.
 - **Workspace & Tests:** [Dev/](Dev/) (`APP_ISOLATED_TEST=1` `pytest Dev/tests -q`: `104` tests; `dotnet test` `Release` `-p:TreatWarningsAsErrors=true`: `11` tests).
